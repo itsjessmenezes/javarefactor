@@ -5,6 +5,8 @@ Uma ferramenta inteligente para refatoração automática de código Java legado
 ## 🚀 Características
 
 - **Refatoração Inteligente**: Utiliza OpenAI GPT-4 para análise e transformação de código
+- **Interface Web Moderna**: Frontend React com interface de chat intuitiva
+- **API RESTful**: Backend Flask com endpoints para refatoração
 - **Múltiplas Versões**: Suporte para migração entre Java 6, 7, 8, 11, 17 e 21
 - **Dois Modos de Operação**:
   - **Copy Mode**: Cria uma cópia refatorada do projeto
@@ -15,22 +17,60 @@ Uma ferramenta inteligente para refatoração automática de código Java legado
   - **Java 11**: HTTP client, var keyword, string methods
   - **Java 17**: sealed classes, pattern matching, records, text blocks
   - **Java 21**: virtual threads, string templates, sequenced collections
+- **Progresso em Tempo Real**: Acompanhe o progresso da refatoração via interface web
 - **Logging Completo**: Sistema de logs detalhado com arquivo de log
 - **Tratamento de Erros**: Recuperação automática e backup em caso de falhas
 - **Rate Limiting**: Controle de taxa para evitar sobrecarga da API
 
+## 📁 Estrutura do Projeto
+
+```
+java-legacy-refactor/
+├── backend/                    # Backend Python/Flask
+│   ├── app.py                 # API Flask principal
+│   ├── main.py                # CLI (modo terminal - legado)
+│   ├── requirements.txt       # Dependências Python
+│   ├── env.example            # Exemplo de configuração
+│   ├── ai/                    # Serviços de IA
+│   ├── core/                  # Lógica principal
+│   ├── config/                # Configurações
+│   └── utils/                 # Utilitários
+├── frontend/                  # Frontend React
+│   ├── src/
+│   │   ├── App.js             # Componente principal
+│   │   ├── components/        # Componentes React
+│   │   ├── services/          # Serviços API
+│   │   └── styles/            # Estilos CSS
+│   ├── public/                # Arquivos públicos
+│   └── package.json           # Dependências Node.js
+└── README.md                  # Este arquivo
+```
+
 ## 📋 Pré-requisitos
 
+### Backend
 - **Python 3.8+**
 - **OpenAI API Key** (GPT-4 recomendado)
-- **Projeto Java** para refatoração
+
+### Frontend
+- **Node.js 16+** e **npm**
+
+## ⚠️ Problemas com "Erro ao conectar com a API"?
+
+**Veja a solução rápida:** [SOLUCAO_RAPIDA.md](SOLUCAO_RAPIDA.md)
+
+**Ou execute:**
+```bash
+./check.sh  # Verifica e instala tudo automaticamente
+```
 
 ## 🛠️ Instalação
 
-1. **Clone o repositório**:
+### 1. Backend
+
+1. **Entre na pasta backend**:
 ```bash
-git clone <repository-url>
-cd java-legacy-refactor
+cd backend
 ```
 
 2. **Crie um ambiente virtual**:
@@ -47,9 +87,12 @@ pip install -r requirements.txt
 ```
 
 4. **Configure a API Key**:
-Crie um arquivo `.env` na raiz do projeto:
+Crie um arquivo `.env` na pasta `backend/`:
 ```env
 OPENAI_API_KEY=sua_chave_api_aqui
+OPENAI_MODEL=gpt-4-1106-preview
+OPENAI_TEMPERATURE=0.1
+OPENAI_MAX_TOKENS=4000
 ```
 
 **Ou use o arquivo de exemplo:**
@@ -58,17 +101,76 @@ cp env.example .env
 # Edite o arquivo .env com sua API key
 ```
 
+5. **Execute o servidor**:
+```bash
+python app.py
+```
+
+O servidor estará rodando em `http://localhost:5000`
+
+### 2. Frontend
+
+1. **Entre na pasta frontend**:
+```bash
+cd frontend
+```
+
+2. **Instale as dependências**:
+```bash
+npm install
+```
+
+3. **Configure a URL da API** (opcional):
+Crie um arquivo `.env` na pasta `frontend/`:
+```env
+REACT_APP_API_URL=http://localhost:5000/api
+```
+
+4. **Execute o frontend**:
+```bash
+npm start
+```
+
+O frontend estará rodando em `http://localhost:3000`
+
 ## 🎯 Como Usar
 
-### Sintaxe Básica
+### Interface Web (Recomendado)
+
+1. **Inicie o backend**:
+```bash
+cd backend
+source venv/bin/activate  # Linux/Mac
+python app.py
+```
+
+2. **Inicie o frontend** (em outro terminal):
+```bash
+cd frontend
+npm start
+```
+
+3. **Acesse o navegador**:
+Abra `http://localhost:3000` no seu navegador
+
+4. **Use a interface**:
+   - Informe o caminho do projeto Java
+   - Selecione a versão de origem e destino
+   - (Opcional) Configure o caminho de saída e API Key
+   - Clique em "Iniciar Refatoração"
+   - Acompanhe o progresso em tempo real
+
+### Modo CLI (Terminal)
+
+Ainda é possível usar via terminal:
 
 ```bash
+cd backend
+source venv/bin/activate
 python main.py <caminho_projeto> <versao_origem> <versao_destino> [caminho_saida] [opcoes]
 ```
 
-### Exemplos de Uso
-
-#### 1. Modo Copy (Recomendado para testes)
+**Exemplos:**
 ```bash
 # Refatora de Java 6 para Java 8, criando cópia em output/
 python main.py meu-projeto 6 8 output
@@ -76,95 +178,77 @@ python main.py meu-projeto 6 8 output
 # Refatora de Java 8 para Java 11
 python main.py projeto-legado 8 11 output-refatorado
 
-# Refatora de Java 17 para Java 21 (última versão)
-python main.py projeto 17 21 output-java21
-
-# Com API key personalizada
-python main.py projeto 7 17 output --api-key sk-...
-```
-
-#### 2. Modo In-Place (Modifica arquivos originais)
-```bash
-# ⚠️ ATENÇÃO: Modifica os arquivos originais!
+# Modo in-place (modifica arquivos originais)
 python main.py meu-projeto 6 8 --mode in-place
-
-# Refatoração completa para Java 21
-python main.py projeto 8 21 --mode in-place
-
-# Com API key personalizada
-python main.py projeto 8 11 --mode in-place --api-key sk-...
 ```
 
-### Parâmetros
+## 🔧 API Endpoints
 
-- `project_path`: Caminho para o projeto Java
-- `from_version`: Versão de origem (6, 7, 8, 11, 17, 21)
-- `to_version`: Versão de destino (deve ser maior que a origem)
-- `output_path`: Caminho de saída (obrigatório no modo copy)
-- `--api-key`: OpenAI API key (opcional se configurada no .env)
-- `--mode`: Modo de operação (`copy` ou `in-place`, padrão: `copy`)
+### `GET /api/health`
+Verifica se a API está funcionando.
 
-## 🔧 Configuração Avançada
+### `POST /api/project/analyze`
+Analisa um projeto e retorna os arquivos Java encontrados.
 
-### Variáveis de Ambiente
-
-Crie um arquivo `.env` para configurações personalizadas:
-
-```env
-# OpenAI Configuration
-OPENAI_API_KEY=sua_chave_api_aqui
-OPENAI_MODEL=gpt-4-1106-preview
-OPENAI_TEMPERATURE=0.1
-OPENAI_MAX_TOKENS=4000
-
-# Retry Configuration
-MAX_RETRIES=3
-RETRY_DELAY_MS=2000
-RATE_LIMIT_MS=1000
-
-# Request Timeout
-REQUEST_TIMEOUT=60
+**Body:**
+```json
+{
+  "project_path": "/caminho/do/projeto"
+}
 ```
 
-### Configurações Recomendadas
+### `POST /api/refactor/validate`
+Valida os parâmetros de refatoração.
 
-| Configuração | Valor | Descrição |
-|--------------|-------|-----------|
-| `OPENAI_MODEL` | `gpt-4-1106-preview` | Modelo mais avançado para refatoração |
-| `OPENAI_TEMPERATURE` | `0.1` | Baixa temperatura para resultados consistentes |
-| `RATE_LIMIT_MS` | `1000` | 1 segundo entre requisições |
-| `MAX_RETRIES` | `3` | Tentativas em caso de erro |
-
-
-
-## 📁 Estrutura do Projeto
-
+**Body:**
+```json
+{
+  "from_version": 6,
+  "to_version": 11
+}
 ```
-java-legacy-refactor/
-├── main.py                          # Ponto de entrada principal
-├── requirements.txt                 # Dependências Python
-├── env.example                      # Exemplo de configuração
-├── .env                            # Configurações (criar)
-├── ai/                             # Serviços de IA
-│   ├── openai_service.py          # Integração com OpenAI
-│   └── __init__.py
-├── core/                           # Lógica principal
-│   ├── refactoring_engine.py      # Motor de refatoração (copy mode)
-│   ├── in_place_refactoring_engine.py  # Motor in-place
-│   ├── project_analyzer.py        # Análise de projetos
-│   └── version_manager.py         # Gerenciamento de versões
-├── config/                         # Configurações
-│   └── settings.py                # Configurações da aplicação
-├── utils/                          # Utilitários
-│   ├── file_utils.py              # Operações de arquivo
-│   ├── logger.py                  # Sistema de logging
-│   └── __init__.py
-├── test-project/                   # Projeto de exemplo
-│   ├── LegacyExample.java         # Código legado de exemplo
-│   ├── Test.java                  # Teste simples
-│   └── Resources.java             # Exemplo de classe CDI
-└── venv/                          # Ambiente virtual (criar)
+
+### `POST /api/refactor/start`
+Inicia uma refatoração.
+
+**Body:**
+```json
+{
+  "project_path": "/caminho/do/projeto",
+  "from_version": 6,
+  "to_version": 11,
+  "output_path": "/caminho/de/saida",
+  "api_key": "sk-...",
+  "mode": "copy"
+}
 ```
+
+**Response:**
+```json
+{
+  "success": true,
+  "refactor_id": "uuid-here",
+  "message": "Refatoração iniciada"
+}
+```
+
+### `GET /api/refactor/status/<refactor_id>`
+Obtém o status de uma refatoração em andamento.
+
+### `GET /api/versions`
+Retorna as versões Java suportadas.
+
+## 📊 Features por Versão
+
+| Versão | Features Principais |
+|--------|-------------------|
+| **Java 7** | try-with-resources, diamond operator, strings in switch, binary literals |
+| **Java 8** | lambdas, streams, Optional, method references, default methods |
+| **Java 9** | modules, private interface methods, try-with-resources enhancement |
+| **Java 10** | var keyword, garbage collector interface |
+| **Java 11** | HTTP client, local variable syntax lambda, string methods |
+| **Java 17** | sealed classes, pattern matching, records, text blocks |
+| **Java 21** | virtual threads, string templates, sequenced collections |
 
 ## 🔄 Processo de Refatoração
 
@@ -188,29 +272,34 @@ java-legacy-refactor/
 - Backup automático em caso de falha
 - Recuperação de arquivos originais se necessário
 
-## 📊 Features por Versão
+## 📈 Casos de Uso
 
-| Versão | Features Principais |
-|--------|-------------------|
-| **Java 7** | try-with-resources, diamond operator, strings in switch, binary literals |
-| **Java 8** | lambdas, streams, Optional, method references, default methods |
-| **Java 9** | modules, private interface methods, try-with-resources enhancement |
-| **Java 10** | var keyword, garbage collector interface |
-| **Java 11** | HTTP client, local variable syntax lambda, string methods |
-| **Java 17** | sealed classes, pattern matching, records, text blocks |
-| **Java 21** | virtual threads, string templates, sequenced collections |
-
-### Logs e Debug
-
-- **Log File**: `refactoring.log` contém detalhes completos
-- **Verbose Mode**: Configure `logging.INFO` para mais detalhes
-- **API Errors**: Verifique a chave da API e limites de uso
-
-
-## 📈 Estatísticas de Uso
-
-### Casos de Uso
 - ✅ **Migração de projetos legados** para versões modernas
 - ✅ **Atualização incremental** de código Java
 - ✅ **Aplicação de features modernas** (lambdas, streams, etc.)
 - ✅ **Padronização de código** em projetos grandes
+
+## 🐛 Troubleshooting
+
+### Backend não conecta
+- Verifique se o servidor está rodando em `http://localhost:5000`
+- Verifique se a porta não está em uso
+- Verifique os logs no console
+
+### Frontend não encontra API
+- Verifique a variável `REACT_APP_API_URL` no `.env`
+- Certifique-se de que o backend está rodando
+- Verifique o CORS no backend (já configurado)
+
+### Erro de API Key
+- Verifique se o arquivo `.env` está na pasta `backend/`
+- Verifique se a chave está correta
+- Verifique os limites de uso da OpenAI
+
+## 📝 Licença
+
+Este projeto é de código aberto e está disponível sob a licença MIT.
+
+## 🤝 Contribuindo
+
+Contribuições são bem-vindas! Por favor, abra uma issue ou pull request.
