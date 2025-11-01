@@ -79,23 +79,21 @@ class OpenAIService:
         return f"""Você é um especialista em refatoração de código Java. Siga estritamente:
 
 1. Apenas refatore código para a atualização de versão especificada
-2. Adicione comentários no formato: "// Refatorado para Java {to_version}: [explicação]"
-3. Mantenha a funcionalidade original intacta
-4. Use apenas features das versões target
-5. NUNCA crie module-info.java dentro de classes
-6. Use var apenas quando realmente necessário (inferência de tipo útil)
-7. Retorne APENAS o código refatorado, sem texto adicional ou markdown
+2. Mantenha a funcionalidade original intacta
+3. Use apenas features das versões target
+4. NUNCA crie module-info.java dentro de classes
+5. Use var apenas quando realmente necessário (inferência de tipo útil)
+6. Retorne APENAS o código refatorado LIMPO, sem comentários explicativos
+7. NÃO adicione comentários sobre as mudanças realizadas
 
 REGRAS IMPORTANTES:
 - NÃO crie arquivos module-info.java dentro de classes
 - NÃO use var desnecessariamente
+- NÃO adicione comentários explicando as refatorações
 - Aplique apenas mudanças que realmente melhoram o código
 - Mantenha a estrutura original da classe
-
-Exemplo de comentário:
-// Refatorado para Java 11: uso de var para inferência de tipo
-
-Seja conciso e direto nas explicações."""
+- Mantenha os comentários originais do código (se houver)
+- Retorne código limpo e profissional"""
 
     def _build_refactor_prompt(self, code, from_version, to_version, target_features):
         """
@@ -111,20 +109,22 @@ MUDANÇAS A SEREM APLICADAS:
 
 REGRAS ESTRITAS:
 1. Aplique apenas mudanças necessárias para a atualização de versão
-2. Adicione comentários explicativos para cada modificação
+2. NÃO adicione comentários explicativos sobre as refatorações
 3. Mantenha toda a funcionalidade original
 4. Use apenas features do Java {to_version} ou anteriores
 5. NUNCA crie module-info.java dentro de classes
 6. Use var apenas quando realmente necessário
 7. Mantenha a estrutura original da classe
 8. Não adicione imports desnecessários
+9. Mantenha comentários originais do código (se existirem)
+10. Retorne código LIMPO e profissional
 
 CÓDIGO PARA REFATORAR:
 ```java
 {code}
 ```
 
-Retorne APENAS o código refatorado completo, sem texto adicional ou markdown."""
+Retorne APENAS o código refatorado completo e LIMPO, sem comentários sobre as mudanças, sem texto adicional ou markdown."""
 
     def _clean_response(self, response):
         """

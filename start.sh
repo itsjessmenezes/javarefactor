@@ -1,71 +1,122 @@
 #!/bin/bash
 
-# Script para iniciar o Java Legacy Refactor (Backend + Frontend)
+# Script para iniciar Backend e Frontend simultaneamente
+# Requer que o setup.sh já tenha sido executado
 
-echo "🚀 Iniciando Java Legacy Refactor..."
+set -e
 
-# Verifica se estamos na pasta raiz
-if [ ! -d "backend" ] || [ ! -d "frontend" ]; then
-    echo "❌ Erro: Execute este script na pasta raiz do projeto"
+echo "╔════════════════════════════════════════════════════╗"
+echo "║   Java Legacy Refactor - Inicializando...         ║"
+echo "╚════════════════════════════════════════════════════╝"
+echo ""
+
+# Cores
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+print_status() {
+    echo -e "${BLUE}[INFO]${NC} $1"
+}
+
+print_success() {
+    echo -e "${GREEN}[✓]${NC} $1"
+}
+
+print_error() {
+    echo -e "${RED}[✗]${NC} $1"
+}
+
+# Verifica se está no diretório correto
+if [ ! -f "start.sh" ]; then
+    print_error "Execute este script do diretório raiz do projeto"
     exit 1
 fi
 
-# Função para iniciar o backend
-start_backend() {
-    echo "📦 Iniciando backend..."
-    cd backend
-    
-    # Verifica se o venv existe
-    if [ ! -d "venv" ]; then
-        echo "⚠️  Ambiente virtual não encontrado. Criando..."
-        python3 -m venv venv
-    fi
-    
-    # Ativa o venv e inicia o servidor
-    source venv/bin/activate
-    pip install -q -r requirements.txt 2>/dev/null || pip install -r requirements.txt
-    
-    echo "✅ Backend iniciando em http://localhost:5000"
-    python app.py &
-    BACKEND_PID=$!
-    cd ..
-    
-    echo $BACKEND_PID > .backend_pid
+# Verifica se o setup foi feito
+if [ ! -d "backend/venv" ]; then
+    print_error "Ambiente virtual não encontrado. Execute './setup.sh' primeiro"
+    exit 1
+fi
+
+if [ ! -d "frontend/node_modules" ]; then
+    print_error "node_modules não encontrado. Execute './setup.sh' primeiro"
+    exit 1
+fi
+
+# Verifica se a API key está configurada
+if [ ! -f "backend/.env" ]; then
+    print_error "Arquivo .env não encontrado. Execute './setup.sh' primeiro"
+    exit 1
+fi
+
+# Função para cleanup ao sair
+cleanup() {
+    echo ""
+    print_status "Encerrando serviços..."
+    kill $BACKEND_PID 2>/dev/null || true
+    kill $FRONTEND_PID 2>/dev/null || true
+    print_success "Aplicação encerrada"
+    exit 0
 }
 
-# Função para iniciar o frontend
-start_frontend() {
-    echo "📦 Iniciando frontend..."
-    cd frontend
-    
-    # Verifica se node_modules existe
-    if [ ! -d "node_modules" ]; then
-        echo "⚠️  Dependências não instaladas. Instalando..."
-        npm install
-    fi
-    
-    echo "✅ Frontend iniciando em http://localhost:3000"
-    npm start &
-    FRONTEND_PID=$!
-    cd ..
-    
-    echo $FRONTEND_PID > .frontend_pid
-}
+trap cleanup SIGINT SIGTERM
 
-# Inicia ambos
-start_backend
+# Inicia Backend
+print_status "Iniciando backend na porta 5001..."
+cd backend
+source venv/bin/activate
+python app.py > ../backend.log 2>&1 &
+BACKEND_PID=$!
+cd ..
+
+# Aguarda o backend iniciar
 sleep 3
-start_frontend
+
+# Verifica se o backend está rodando
+if ! kill -0 $BACKEND_PID 2>/dev/null; then
+    print_error "Falha ao iniciar backend. Verifique backend.log"
+    exit 1
+fi
+
+print_success "Backend iniciado (PID: $BACKEND_PID)"
+
+# Inicia Frontend
+print_status "Iniciando frontend na porta 3000..."
+cd frontend
+BROWSER=none npm start > ../frontend.log 2>&1 &
+FRONTEND_PID=$!
+cd ..
+
+# Aguarda o frontend iniciar
+sleep 5
+
+# Verifica se o frontend está rodando
+if ! kill -0 $FRONTEND_PID 2>/dev/null; then
+    print_error "Falha ao iniciar frontend. Verifique frontend.log"
+    kill $BACKEND_PID 2>/dev/null || true
+    exit 1
+fi
+
+print_success "Frontend iniciado (PID: $FRONTEND_PID)"
 
 echo ""
-echo "✅ Aplicação iniciada!"
-echo "🌐 Frontend: http://localhost:3000"
-echo "🔧 Backend: http://localhost:5001"
+echo "╔════════════════════════════════════════════════════╗"
+echo "║         Aplicação Iniciada com Sucesso!           ║"
+echo "╚════════════════════════════════════════════════════╝"
 echo ""
-echo "Para parar, pressione Ctrl+C ou execute: ./stop.sh"
+print_success "Backend rodando em: ${BLUE}http://localhost:5001${NC}"
+print_success "Frontend rodando em: ${BLUE}http://localhost:3000${NC}"
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+print_status "Logs disponíveis em:"
+echo "   • backend.log  - Log do servidor Flask"
+echo "   • frontend.log - Log do React"
+echo ""
+print_status "Para encerrar: Pressione ${GREEN}Ctrl+C${NC}"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo ""
 
-# Aguarda sinais de parada
-trap 'echo "Parando serviços..."; kill $(cat .backend_pid 2>/dev/null) $(cat .frontend_pid 2>/dev/null) 2>/dev/null; rm -f .backend_pid .frontend_pid; exit' INT TERM
-
+# Aguarda indefinidamente
 wait
-

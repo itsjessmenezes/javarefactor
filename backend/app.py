@@ -21,6 +21,12 @@ CORS(app)  # Permite requisições do frontend
 # Armazena o progresso das refatorações em andamento
 refactoring_progress = {}
 
+# Armazena os dados de arquivos processados
+file_contents = {}
+
+# Controla o estado de execução (pause/cancel)
+execution_controls = {}
+
 @app.route('/api/health', methods=['GET'])
 def health():
     """Endpoint de health check"""
@@ -166,8 +172,15 @@ def start_refactor():
             'failed_files': [],
             'current_file': None,
             'message': 'Iniciando refatoração...',
-            'output_path': output_path
+            'output_path': output_path,
+            'files': []
         }
+        
+        # Inicializa controle de execução
+        execution_controls[refactor_id] = 'running'
+        
+        # Inicializa armazenamento de conteúdo
+        file_contents[refactor_id] = {}
         
         # Inicia a refatoração em uma thread separada
         thread = threading.Thread(
@@ -212,6 +225,96 @@ def get_supported_versions():
         'versions': settings.SUPPORTED_VERSIONS
     })
 
+@app.route('/api/refactor/pause/<refactor_id>', methods=['POST'])
+def pause_refactor(refactor_id):
+    """Pausa uma refatoração em andamento"""
+    if refactor_id not in refactoring_progress:
+        return jsonify({
+            'success': False,
+            'error': 'ID de refatoração não encontrado'
+        }), 404
+    
+    execution_controls[refactor_id] = 'paused'
+    refactoring_progress[refactor_id]['status'] = 'paused'
+    
+    return jsonify({
+        'success': True,
+        'message': 'Refatoração pausada'
+    })
+
+@app.route('/api/refactor/resume/<refactor_id>', methods=['POST'])
+def resume_refactor(refactor_id):
+    """Retoma uma refatoração pausada"""
+    if refactor_id not in refactoring_progress:
+        return jsonify({
+            'success': False,
+            'error': 'ID de refatoração não encontrado'
+        }), 404
+    
+    execution_controls[refactor_id] = 'running'
+    refactoring_progress[refactor_id]['status'] = 'running'
+    
+    return jsonify({
+        'success': True,
+        'message': 'Refatoração retomada'
+    })
+
+@app.route('/api/refactor/cancel/<refactor_id>', methods=['POST'])
+def cancel_refactor(refactor_id):
+    """Cancela uma refatoração em andamento"""
+    if refactor_id not in refactoring_progress:
+        return jsonify({
+            'success': False,
+            'error': 'ID de refatoração não encontrado'
+        }), 404
+    
+    execution_controls[refactor_id] = 'cancelled'
+    refactoring_progress[refactor_id]['status'] = 'cancelled'
+    refactoring_progress[refactor_id]['message'] = 'Refatoração cancelada pelo usuário'
+    
+    return jsonify({
+        'success': True,
+        'message': 'Refatoração cancelada'
+    })
+
+@app.route('/api/refactor/file-content/<refactor_id>', methods=['POST'])
+def get_file_content(refactor_id):
+    """Obtém o conteúdo original e refatorado de um arquivo"""
+    if refactor_id not in refactoring_progress:
+        return jsonify({
+            'success': False,
+            'error': 'ID de refatoração não encontrado'
+        }), 404
+    
+    data = request.get_json()
+    file_path = data.get('file_path')
+    
+    if not file_path:
+        return jsonify({
+            'success': False,
+            'error': 'Caminho do arquivo não fornecido'
+        }), 400
+    
+    # Busca o conteúdo nos dados armazenados
+    if refactor_id not in file_contents:
+        return jsonify({
+            'success': False,
+            'error': 'Conteúdo do arquivo não encontrado'
+        }), 404
+    
+    if file_path not in file_contents[refactor_id]:
+        return jsonify({
+            'success': False,
+            'error': f'Arquivo não encontrado: {file_path}'
+        }), 404
+    
+    return jsonify({
+        'success': True,
+        'file_path': file_path,
+        'original_content': file_contents[refactor_id][file_path]['original'],
+        'refactored_content': file_contents[refactor_id][file_path]['refactored']
+    })
+
 def _execute_refactoring(refactor_id, project_path, from_version, to_version, output_path, api_key, mode):
     """Executa a refatoração em uma thread separada"""
     try:
@@ -252,11 +355,40 @@ def _execute_refactoring(refactor_id, project_path, from_version, to_version, ou
         success_count = 0
         failed_files = []
         
+        # Adiciona todos os arquivos à lista
+        progress['files'] = [{
+            'path': java_file.relative_path,
+            'status': 'pending'
+        } for java_file in java_files]
+        
         for i, java_file in enumerate(java_files):
+            # Verifica controle de execução
+            control = execution_controls.get(refactor_id, 'running')
+            
+            if control == 'cancelled':
+                progress['status'] = 'cancelled'
+                progress['message'] = 'Refatoração cancelada pelo usuário'
+                break
+            
+            while control == 'paused':
+                time.sleep(0.5)
+                control = execution_controls.get(refactor_id, 'running')
+                if control == 'cancelled':
+                    progress['status'] = 'cancelled'
+                    progress['message'] = 'Refatoração cancelada pelo usuário'
+                    break
+            
+            if control == 'cancelled':
+                break
+            
             try:
                 progress['current_file'] = java_file.relative_path
                 progress['message'] = f'Processando: {java_file.relative_path}'
                 progress['progress'] = int((i / len(java_files)) * 100)
+                progress['files'][i]['status'] = 'processing'
+                
+                # Armazena o conteúdo original
+                original_content = java_file.content
                 
                 # Processa o arquivo
                 if mode == 'copy':
@@ -264,9 +396,27 @@ def _execute_refactoring(refactor_id, project_path, from_version, to_version, ou
                 else:
                     engine._process_file(java_file)
                 
+                # Armazena o conteúdo refatorado
+                # Lê o arquivo processado
+                if mode == 'copy':
+                    output_file_path = Path(output_path) / java_file.relative_path
+                    if output_file_path.exists():
+                        refactored_content = output_file_path.read_text(encoding='utf-8')
+                    else:
+                        refactored_content = java_file.content
+                else:
+                    refactored_content = java_file.content
+                
+                # Armazena os conteúdos
+                file_contents[refactor_id][java_file.relative_path] = {
+                    'original': original_content,
+                    'refactored': refactored_content
+                }
+                
                 success_count += 1
                 progress['processed_files'] = i + 1
                 progress['success_count'] = success_count
+                progress['files'][i]['status'] = 'completed'
                 
             except Exception as e:
                 error_msg = f"Falha no arquivo {java_file.relative_path}: {e}"
@@ -275,6 +425,7 @@ def _execute_refactoring(refactor_id, project_path, from_version, to_version, ou
                     'file': java_file.relative_path,
                     'error': str(e)
                 })
+                progress['files'][i]['status'] = 'error'
                 
                 if mode == 'copy':
                     engine._save_file(java_file, java_file.content)

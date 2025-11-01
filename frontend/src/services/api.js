@@ -51,5 +51,27 @@ export const checkHealth = async () => {
   return response.data;
 };
 
+export const pauseRefactor = async (refactorId) => {
+  const response = await api.post(`/refactor/pause/${refactorId}`);
+  return response.data;
+};
+
+export const resumeRefactor = async (refactorId) => {
+  const response = await api.post(`/refactor/resume/${refactorId}`);
+  return response.data;
+};
+
+export const cancelRefactor = async (refactorId) => {
+  const response = await api.post(`/refactor/cancel/${refactorId}`);
+  return response.data;
+};
+
+export const getFileContent = async (refactorId, filePath) => {
+  const response = await api.post(`/refactor/file-content/${refactorId}`, {
+    file_path: filePath
+  });
+  return response.data;
+};
+
 export default api;
 

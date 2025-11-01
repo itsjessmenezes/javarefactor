@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './styles/App.css';
-import CodePanel from './components/CodePanel';
+import FileExplorer from './components/FileExplorer';
+import DiffViewer from './components/DiffViewer';
 import ChatMessage from './components/ChatMessage';
+import ExecutionControls from './components/ExecutionControls';
 import {
   analyzeProject,
   validateRefactor,
@@ -9,6 +11,10 @@ import {
   getRefactorStatus,
   getSupportedVersions,
   checkHealth,
+  pauseRefactor,
+  resumeRefactor,
+  cancelRefactor,
+  getFileContent,
 } from './services/api';
 
 function App() {
@@ -17,14 +23,21 @@ function App() {
   const [supportedVersions, setSupportedVersions] = useState([]);
   const [refactorId, setRefactorId] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [leftCode, setLeftCode] = useState('');
-  const [rightCode, setRightCode] = useState('');
+  const [isPaused, setIsPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
+  
+  // Gerenciamento de arquivos
+  const [files, setFiles] = useState([]);
   const [currentFile, setCurrentFile] = useState(null);
+  const [originalCode, setOriginalCode] = useState('');
+  const [refactoredCode, setRefactoredCode] = useState('');
+  const [refactoredFiles, setRefactoredFiles] = useState(new Set());
+  
   const messagesEndRef = useRef(null);
   const statusIntervalRef = useRef(null);
   
   // Estado da conversa
-  const [conversationState, setConversationState] = useState('initial'); // initial, awaiting_path, awaiting_versions, awaiting_confirmation
+  const [conversationState, setConversationState] = useState('initial');
   const [refactorConfig, setRefactorConfig] = useState({
     projectPath: '',
     fromVersion: null,
@@ -34,7 +47,6 @@ function App() {
   });
 
   useEffect(() => {
-    // Verifica saúde da API e carrega versões suportadas
     const initialize = async () => {
       try {
         await checkHealth();
@@ -51,23 +63,20 @@ function App() {
       } catch (error) {
         setMessages([{ 
           type: 'assistant', 
-          text: 'Erro ao conectar com a API. Verifique se o backend está rodando em http://localhost:5000',
+          text: 'Erro ao conectar com a API. Verifique se o backend está rodando em http://localhost:5001',
           timestamp: Date.now()
         }]);
       }
     };
 
     initialize();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    // Scroll para a última mensagem
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   useEffect(() => {
-    // Polling do status da refatoração
     if (refactorId && isProcessing) {
       statusIntervalRef.current = setInterval(async () => {
         try {
@@ -75,9 +84,26 @@ function App() {
           if (response.success) {
             const status = response.status;
             updateStatusMessage(status);
+            setProgress(status.progress || 0);
+            setIsPaused(status.status === 'paused');
             
-            if (status.status === 'completed' || status.status === 'error') {
+            // Atualiza a lista de arquivos
+            if (status.files && status.files.length > 0) {
+              setFiles(status.files);
+              
+              // Atualiza conjunto de arquivos refatorados
+              const refactored = new Set();
+              status.files.forEach(file => {
+                if (file.status === 'completed') {
+                  refactored.add(file.path);
+                }
+              });
+              setRefactoredFiles(refactored);
+            }
+            
+            if (status.status === 'completed' || status.status === 'error' || status.status === 'cancelled') {
               setIsProcessing(false);
+              setIsPaused(false);
               if (statusIntervalRef.current) {
                 clearInterval(statusIntervalRef.current);
               }
@@ -86,7 +112,7 @@ function App() {
         } catch (error) {
           console.error('Erro ao buscar status:', error);
         }
-      }, 1000); // Atualiza a cada segundo
+      }, 1000);
     }
 
     return () => {
@@ -165,6 +191,13 @@ function App() {
       
       addMessage('assistant', `✓ Encontrados ${analyzeResponse.total_files} arquivos Java`);
       
+      // Inicializa a lista de arquivos
+      const fileList = analyzeResponse.files.map(file => ({
+        path: file.path,
+        status: 'pending'
+      }));
+      setFiles(fileList);
+      
       const versionsText = supportedVersions.join(', ');
       addMessage('assistant', `Agora me informe as versões de Java para a refatoração.\n\nFormato: "de X para Y"\nVersões disponíveis: ${versionsText}\n\nExemplo: "de 8 para 11"`);
       setConversationState('awaiting_versions');
@@ -176,7 +209,6 @@ function App() {
   };
   
   const handleVersions = async (input) => {
-    // Tenta extrair versões do input
     const match = input.match(/de\s+(\d+)\s+para\s+(\d+)/i) || input.match(/(\d+)\s+para\s+(\d+)/) || input.match(/(\d+)\s+(\d+)/);
     
     if (!match) {
@@ -246,97 +278,123 @@ function App() {
       
       setRefactorId(refactorResponse.refactor_id);
       
-      // Mostra exemplo de código
-      setLeftCode(`package com.example.java.bootstrap;
-
-import javax.annotation.PostConstruct;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
-@Startup
-@Singleton
-public class Bootstrap {
-    @Inject
-    private Logger LOG;
-    
-    @Inject
-    private TaskRepository taskRepository;
-    
-    @PostConstruct
-    public void init() {
-        LOG.log(Level.INFO, "bootstrapping application...");
-        
-        Stream.of("first", "second")
-            .map(s -> {
-                Task task = new Task();
-                task.setName("My" + s + "task");
-                task.setDescription("The description of my" + s + "task");
-                task.setStatus(Task.Status.TODO);
-                return task;
-            })
-            .map(data -> taskRepository.save(data))
-            .collect(Collectors.toList())
-            .forEach(task -> LOG.log(Level.INFO, "task saved: {0}", new Object[]{task}));
-    }
-}`);
-      setRightCode(`package com.example.java.bootstrap;
-
-import javax.annotation.PostConstruct;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
-@Startup
-@Singleton
-public class Bootstrap {
-    @Inject
-    private Logger LOG;
-    
-    @Inject
-    private TaskRepository taskRepository;
-    
-    @PostConstruct
-    public void init() {
-        LOG.log(Level.INFO, "bootstrapping application...");
-        
-        // Refatorado para Java ${refactorConfig.toVersion}: uso de var para inferência de tipo
-        var tasks = Stream.of("first", "second")
-            .map(s -> {
-                var task = new Task();
-                task.setName("My" + s + "task");
-                task.setDescription("The description of my" + s + "task");
-                task.setStatus(Task.Status.TODO);
-                return task;
-            })
-            .map(taskRepository::save)
-            .collect(Collectors.toList());
-        
-        tasks.forEach(task -> LOG.log(Level.INFO, "task saved: {0}", task));
-    }
-}`);
-      
     } catch (error) {
       addMessage('assistant', `Erro ao iniciar refatoração: ${error.message}`);
       setIsProcessing(false);
     }
   };
 
+  const handleFileSelect = async (filePath) => {
+    setCurrentFile(filePath);
+    
+    if (!refactorId) {
+      setOriginalCode('');
+      setRefactoredCode('');
+      return;
+    }
+
+    // Verifica o status do arquivo
+    const fileInfo = files.find(f => f.path === filePath);
+    const fileStatus = fileInfo?.status || 'pending';
+
+    try {
+      const response = await getFileContent(refactorId, filePath);
+      
+      if (response.success) {
+        setOriginalCode(response.original_content || '');
+        setRefactoredCode(response.refactored_content || '');
+      } else {
+        // Arquivo ainda não foi processado
+        if (fileStatus === 'pending') {
+          setOriginalCode('// Arquivo aguardando processamento...\n// Clique em um arquivo já processado (com ✓) para visualizar as alterações.');
+        } else if (fileStatus === 'processing') {
+          setOriginalCode('// Arquivo sendo processado...\n// Aguarde a conclusão para visualizar as alterações.');
+        } else {
+          setOriginalCode('// Arquivo não disponível no momento.');
+        }
+        setRefactoredCode('');
+      }
+    } catch (error) {
+      console.error('Erro ao carregar conteúdo do arquivo:', error);
+      
+      // Mensagem contextualizada baseada no status
+      if (fileStatus === 'pending') {
+        setOriginalCode('// Arquivo aguardando processamento...\n// Clique em um arquivo já processado (com ✓) para visualizar as alterações.');
+      } else if (fileStatus === 'processing') {
+        setOriginalCode('// Arquivo sendo processado no momento...\n// Aguarde a conclusão para visualizar as alterações.');
+      } else {
+        setOriginalCode('// Não foi possível carregar o conteúdo do arquivo.\n// Tente selecionar outro arquivo ou aguarde o processamento.');
+      }
+      setRefactoredCode('');
+    }
+  };
+
+  const handlePause = async () => {
+    if (!refactorId) return;
+    
+    try {
+      await pauseRefactor(refactorId);
+      setIsPaused(true);
+      addMessage('assistant', '⏸ Execução pausada');
+    } catch (error) {
+      console.error('Erro ao pausar:', error);
+    }
+  };
+
+  const handleResume = async () => {
+    if (!refactorId) return;
+    
+    try {
+      await resumeRefactor(refactorId);
+      setIsPaused(false);
+      addMessage('assistant', '▶ Execução retomada');
+    } catch (error) {
+      console.error('Erro ao retomar:', error);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!refactorId) return;
+    
+    try {
+      await cancelRefactor(refactorId);
+      setIsProcessing(false);
+      setIsPaused(false);
+      addMessage('assistant', '⏹ Execução cancelada');
+      if (statusIntervalRef.current) {
+        clearInterval(statusIntervalRef.current);
+      }
+    } catch (error) {
+      console.error('Erro ao cancelar:', error);
+    }
+  };
+
   return (
     <div className="app">
-      <CodePanel title="src > main > java > com > example > java > bootstrap" code={leftCode} />
-      <CodePanel title="src > main > java > com > example > java > bootstrap (Refatorado)" code={rightCode} />
+      <FileExplorer 
+        files={files}
+        onFileSelect={handleFileSelect}
+        currentFile={currentFile}
+        refactoredFiles={refactoredFiles}
+      />
+      
+      <DiffViewer 
+        originalCode={originalCode}
+        refactoredCode={refactoredCode}
+        fileName={currentFile}
+      />
       
       <div className="chat-panel">
         <div className="chat-header">Java Legacy Refactor</div>
+        
+        <ExecutionControls
+          isProcessing={isProcessing}
+          isPaused={isPaused}
+          onPause={handlePause}
+          onResume={handleResume}
+          onCancel={handleCancel}
+          progress={progress}
+        />
         
         <div className="chat-messages">
           {messages.map((message, index) => (
@@ -370,4 +428,3 @@ public class Bootstrap {
 }
 
 export default App;
-
