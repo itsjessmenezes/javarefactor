@@ -3,14 +3,12 @@ import { FileCode, Sparkle } from 'phosphor-react';
 import '../styles/DiffViewer.css';
 
 const DiffViewer = ({ originalCode, refactoredCode, fileName }) => {
-  // Função para calcular diferenças entre duas versões
   const computeDiff = useCallback((original, refactored) => {
     const result = [];
     let i = 0, j = 0;
 
     while (i < original.length || j < refactored.length) {
       if (i < original.length && j < refactored.length && original[i] === refactored[j]) {
-        // Linha igual
         result.push({
           type: 'equal',
           originalLine: i + 1,
@@ -20,13 +18,10 @@ const DiffViewer = ({ originalCode, refactoredCode, fileName }) => {
         i++;
         j++;
       } else {
-        // Encontrar próxima linha comum
         let foundMatch = false;
         
-        // Verifica se a próxima linha original está no refatorado
         for (let k = j; k < Math.min(j + 5, refactored.length); k++) {
           if (i < original.length && original[i] === refactored[k]) {
-            // Linhas adicionadas
             for (let l = j; l < k; l++) {
               result.push({
                 type: 'added',
@@ -42,10 +37,8 @@ const DiffViewer = ({ originalCode, refactoredCode, fileName }) => {
         }
 
         if (!foundMatch) {
-          // Verifica se a próxima linha refatorada está no original
           for (let k = i; k < Math.min(i + 5, original.length); k++) {
             if (j < refactored.length && original[k] === refactored[j]) {
-              // Linhas removidas
               for (let l = i; l < k; l++) {
                 result.push({
                   type: 'removed',
@@ -62,7 +55,6 @@ const DiffViewer = ({ originalCode, refactoredCode, fileName }) => {
         }
 
         if (!foundMatch) {
-          // Linha modificada
           if (i < original.length && j < refactored.length) {
             result.push({
               type: 'removed',
@@ -102,14 +94,11 @@ const DiffViewer = ({ originalCode, refactoredCode, fileName }) => {
     return result;
   }, []);
 
-  // Calcula as diferenças entre o código original e refatorado
   const diff = useMemo(() => {
     if (!originalCode || !refactoredCode) return null;
 
     const originalLines = originalCode.split('\n');
     const refactoredLines = refactoredCode.split('\n');
-    
-    // Algoritmo simples de diff (LCS - Longest Common Subsequence)
     const diff = computeDiff(originalLines, refactoredLines);
     
     return diff;

@@ -25,8 +25,6 @@ function App() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  
-  // Gerenciamento de arquivos
   const [files, setFiles] = useState([]);
   const [currentFile, setCurrentFile] = useState(null);
   const [originalCode, setOriginalCode] = useState('');
@@ -35,8 +33,6 @@ function App() {
   
   const messagesEndRef = useRef(null);
   const statusIntervalRef = useRef(null);
-  
-  // Estado da conversa
   const [conversationState, setConversationState] = useState('initial');
   const [refactorConfig, setRefactorConfig] = useState({
     projectPath: '',
@@ -87,11 +83,8 @@ function App() {
             setProgress(status.progress || 0);
             setIsPaused(status.status === 'paused');
             
-            // Atualiza a lista de arquivos
             if (status.files && status.files.length > 0) {
               setFiles(status.files);
-              
-              // Atualiza conjunto de arquivos refatorados
               const refactored = new Set();
               status.files.forEach(file => {
                 if (file.status === 'completed') {
@@ -184,14 +177,27 @@ function App() {
       const analyzeResponse = await analyzeProject(path);
       
       if (!analyzeResponse.success) {
-        addMessage('assistant', `Erro: ${analyzeResponse.error}`);
-        addMessage('assistant', 'Por favor, informe outro caminho de projeto.');
+        const errorMessage = analyzeResponse.error || 'Erro desconhecido';
+        
+        if (errorMessage.includes('não existe') || errorMessage.includes('not found')) {
+          addMessage('assistant', ` O caminho "${path}" não foi encontrado.`);
+          addMessage('assistant', 'Verifique se o caminho está correto e tente novamente.\n\nExemplo: /Users/seu-usuario/projetos/meu-projeto-java');
+        } else if (errorMessage.includes('não fornecido')) {
+          addMessage('assistant', ' Por favor, informe um caminho válido para o projeto.');
+        } else {
+          addMessage('assistant', ` Erro ao analisar o projeto: ${errorMessage}`);
+          addMessage('assistant', 'Por favor, verifique o caminho e tente novamente.');
+        }
+        return;
+      }
+      
+      if (analyzeResponse.total_files === 0) {
+        addMessage('assistant', `⚠️ Nenhum arquivo Java encontrado em "${path}".`);
+        addMessage('assistant', 'Certifique-se de que o caminho aponta para um projeto Java válido.');
         return;
       }
       
       addMessage('assistant', `✓ Encontrados ${analyzeResponse.total_files} arquivos Java`);
-      
-      // Inicializa a lista de arquivos
       const fileList = analyzeResponse.files.map(file => ({
         path: file.path,
         status: 'pending'
@@ -203,8 +209,15 @@ function App() {
       setConversationState('awaiting_versions');
       
     } catch (error) {
-      addMessage('assistant', `Erro ao analisar projeto: ${error.message}`);
-      addMessage('assistant', 'Por favor, informe outro caminho de projeto.');
+      if (error.response && error.response.status === 400) {
+        addMessage('assistant', ` Caminho não encontrado ou inválido: "${path}"`);
+        addMessage('assistant', 'Verifique se o caminho existe e está acessível.\n\nExemplo de caminho válido:\n/Users/seu-usuario/projetos/meu-projeto-java');
+      } else if (error.message.includes('Network Error')) {
+        addMessage('assistant', ' Erro de conexão. Verifique se o backend está rodando em http://localhost:5001');
+      } else {
+        addMessage('assistant', ` Não foi possível analisar o projeto.`);
+        addMessage('assistant', 'Verifique se o caminho está correto e tente novamente.');
+      }
     }
   };
   
@@ -293,7 +306,6 @@ function App() {
       return;
     }
 
-    // Verifica o status do arquivo
     const fileInfo = files.find(f => f.path === filePath);
     const fileStatus = fileInfo?.status || 'pending';
 
@@ -304,7 +316,6 @@ function App() {
         setOriginalCode(response.original_content || '');
         setRefactoredCode(response.refactored_content || '');
       } else {
-        // Arquivo ainda não foi processado
         if (fileStatus === 'pending') {
           setOriginalCode('// Arquivo aguardando processamento...\n// Clique em um arquivo já processado (com ✓) para visualizar as alterações.');
         } else if (fileStatus === 'processing') {
@@ -316,8 +327,6 @@ function App() {
       }
     } catch (error) {
       console.error('Erro ao carregar conteúdo do arquivo:', error);
-      
-      // Mensagem contextualizada baseada no status
       if (fileStatus === 'pending') {
         setOriginalCode('// Arquivo aguardando processamento...\n// Clique em um arquivo já processado (com ✓) para visualizar as alterações.');
       } else if (fileStatus === 'processing') {

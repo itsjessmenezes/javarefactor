@@ -1,305 +1,463 @@
-# Java Legacy Refactor 🔄
+# ☕ Java Legacy Refactor
 
-Uma ferramenta inteligente para refatoração automática de código Java legado usando Inteligência Artificial. Transforma código Java de versões antigas (6, 7, 8) para versões modernas (11, 17, 21) aplicando as melhores práticas e recursos das versões mais recentes.
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-8%20|%2011%20|%2017%20|%2021-orange?style=for-the-badge&logo=java" alt="Java Versions">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react" alt="React">
+  <img src="https://img.shields.io/badge/Python-3.8+-3776AB?style=for-the-badge&logo=python" alt="Python">
+  <img src="https://img.shields.io/badge/OpenAI-GPT--4-412991?style=for-the-badge&logo=openai" alt="OpenAI">
+</p>
 
-## 🚀 Características
+**IDE moderna com IA para refatoração automática de código Java legado.** Migre projetos Java antigos para versões modernas usando inteligência artificial, com visualização em tempo real das alterações.
 
-- **Refatoração Inteligente**: Utiliza OpenAI GPT-4 para análise e transformação de código
-- **Interface Web Moderna**: Frontend React com interface de chat intuitiva
-- **API RESTful**: Backend Flask com endpoints para refatoração
-- **Múltiplas Versões**: Suporte para migração entre Java 6, 7, 8, 11, 17 e 21
-- **Dois Modos de Operação**:
-  - **Copy Mode**: Cria uma cópia refatorada do projeto
-  - **In-Place Mode**: Modifica os arquivos originais com backup automático
-- **Features Modernas**: Aplica automaticamente recursos como:
-  - **Java 7**: try-with-resources, diamond operator, strings in switch
-  - **Java 8**: lambdas, streams, Optional, method references
-  - **Java 11**: HTTP client, var keyword, string methods
-  - **Java 17**: sealed classes, pattern matching, records, text blocks
-  - **Java 21**: virtual threads, string templates, sequenced collections
-- **Progresso em Tempo Real**: Acompanhe o progresso da refatoração via interface web
-- **Logging Completo**: Sistema de logs detalhado com arquivo de log
-- **Tratamento de Erros**: Recuperação automática e backup em caso de falhas
-- **Rate Limiting**: Controle de taxa para evitar sobrecarga da API
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-Produção-success?style=flat-square" alt="Status">
+  <img src="https://img.shields.io/badge/Versão-2.0-blue?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License">
+</p>
+
+---
+
+## 🎯 O Que Faz
+
+Refatora automaticamente código Java de versões antigas (6, 7, 8) para versões modernas (11, 17, 21) aplicando:
+
+- ✨ **Lambdas e Streams** (Java 8+)
+- 🔄 **Try-with-resources** (Java 7+)
+- 💎 **Records e Pattern Matching** (Java 17+)
+- 🚀 **Virtual Threads** (Java 21+)
+- 📝 **Type Inference (var)** (Java 11+)
+- 🎯 E muito mais...
+
+## 🖥️ Interface Moderna
+
+```
+┌──────────────┬─────────────────────┬─────────────────────┬───────────────┐
+│ 📁 EXPLORER  │  📄 CÓDIGO ANTES   │  ✨ CÓDIGO DEPOIS  │   💬 CHAT     │
+│              │     (Original)      │    (Refatorado)     │               │
+│  📁 src      │                     │                     │  ⏸ Pausar    │
+│   ├─ ✓ Main  │  List<String> l =  │  var l = List.of(); │  ⏹ Cancelar  │
+│   ├─ ⏳ Svc   │    new ArrayList(); │                     │               │
+│   └─ 📄 Util │        ↑            │        ↑            │  ██████░ 80%  │
+│              │   (destacado)       │    (destacado)      │               │
+└──────────────┴─────────────────────┴─────────────────────┴───────────────┘
+```
+
+### 🎨 Recursos da IDE
+
+- **🗂️ Explorador de Arquivos**: Navegue pela estrutura do projeto em árvore
+- **🔍 Diff Visual**: Veja exatamente o que foi alterado (antes/depois)
+- **⏯️ Controles de Execução**: Pause, retome ou cancele a qualquer momento
+- **📊 Progresso em Tempo Real**: Acompanhe o status de cada arquivo
+- **💎 Design Moderno**: Interface GitHub Dark com ícones Phosphor
+
+---
+
+## 🚀 Início Rápido
+
+### Pré-requisitos
+
+- Python 3.8+
+- Node.js 14+
+- OpenAI API Key ([obtenha aqui](https://platform.openai.com/api-keys))
+
+### 1️⃣ Clone o Repositório
+
+```bash
+git clone <repository-url>
+cd java-legacy-refactor
+```
+
+### 2️⃣ Configuração Automática
+
+```bash
+./setup.sh
+```
+
+O script irá:
+- ✅ Criar ambiente virtual Python
+- ✅ Instalar dependências do backend
+- ✅ Instalar dependências do frontend
+- ✅ Criar arquivo `.env`
+
+### 3️⃣ Configure a API Key
+
+Edite o arquivo `backend/.env`:
+
+```bash
+OPENAI_API_KEY=sk-sua-chave-aqui
+```
+
+### 4️⃣ Inicie a Aplicação
+
+```bash
+./start.sh
+```
+
+Acesse: **http://localhost:3000**
+
+---
+
+## 📖 Como Usar
+
+### Passo 1: Informe o Caminho do Projeto
+
+```
+🤖 Assistant: Olá! Me informe o caminho do projeto.
+👤 Você: /path/to/seu/projeto-java
+```
+
+### Passo 2: Escolha as Versões
+
+```
+🤖 Assistant: Informe as versões de Java.
+👤 Você: de 8 para 17
+```
+
+### Passo 3: Confirme
+
+```
+🤖 Assistant: ✓ Java 8 → Java 17
+Features: var, try-with-resources, text blocks, records...
+Deseja iniciar? (sim/não)
+👤 Você: sim
+```
+
+### Passo 4: Acompanhe o Progresso
+
+- 📁 Veja os arquivos sendo processados no Explorer
+- 📄 Clique em arquivos processados para ver as alterações
+- ⏸ Pause para revisar quando necessário
+- ▶ Retome ou ⏹ Cancele conforme desejado
+
+### Passo 5: Revise os Resultados
+
+- ✅ Arquivos com check verde estão prontos
+- 🔍 Compare o código original com o refatorado
+- 📦 Encontre os arquivos em: `<projeto>_refactored/`
+
+---
+
+## 🛠️ Configuração Manual
+
+### Backend
+
+```bash
+cd backend
+
+# Criar ambiente virtual
+python3 -m venv venv
+source venv/bin/activate  # Linux/Mac
+# ou
+.\venv\Scripts\activate   # Windows
+
+# Instalar dependências
+pip install -r requirements.txt
+
+# Configurar .env
+cp env.example .env
+# Edite .env e adicione sua OPENAI_API_KEY
+
+# Iniciar servidor
+python app.py
+```
+
+**Backend rodando em:** http://localhost:5001
+
+### Frontend
+
+```bash
+cd frontend
+
+# Instalar dependências
+npm install
+
+# Iniciar aplicação
+npm start
+```
+
+**Frontend rodando em:** http://localhost:3000
+
+---
+
+## ⚙️ Configuração Avançada
+
+### Variáveis de Ambiente
+
+**Backend** (`backend/.env`):
+```env
+OPENAI_API_KEY=sk-sua-chave-aqui
+OPENAI_MODEL=gpt-4
+OPENAI_TEMPERATURE=0.3
+OPENAI_MAX_TOKENS=2000
+MAX_RETRIES=3
+RATE_LIMIT_MS=1000
+PORT=5001
+```
+
+**Frontend** (`.env`):
+```env
+REACT_APP_API_URL=http://localhost:5001/api
+```
+
+### Versões Java Suportadas
+
+| Versão | Features Principais |
+|--------|---------------------|
+| **Java 7** | try-with-resources, diamond operator, strings in switch |
+| **Java 8** | lambdas, streams, Optional, method references |
+| **Java 11** | var keyword, HTTP client, string methods |
+| **Java 17** | sealed classes, pattern matching, records, text blocks |
+| **Java 21** | virtual threads, string templates, sequenced collections |
+
+---
 
 ## 📁 Estrutura do Projeto
 
 ```
 java-legacy-refactor/
-├── backend/                    # Backend Python/Flask
-│   ├── app.py                 # API Flask principal
-│   ├── main.py                # CLI (modo terminal - legado)
-│   ├── requirements.txt       # Dependências Python
-│   ├── env.example            # Exemplo de configuração
-│   ├── ai/                    # Serviços de IA
-│   ├── core/                  # Lógica principal
-│   ├── config/                # Configurações
-│   └── utils/                 # Utilitários
-├── frontend/                  # Frontend React
+├── backend/
+│   ├── app.py                    # API Flask
+│   ├── requirements.txt          # Dependências Python
+│   ├── ai/
+│   │   └── openai_service.py     # Integração OpenAI
+│   ├── core/
+│   │   ├── refactoring_engine.py # Motor de refatoração
+│   │   ├── project_analyzer.py   # Análise de projetos
+│   │   └── version_manager.py    # Gerenciador de versões
+│   └── utils/
+│       └── logger.py             # Sistema de logs
+│
+├── frontend/
 │   ├── src/
-│   │   ├── App.js             # Componente principal
-│   │   ├── components/        # Componentes React
-│   │   ├── services/          # Serviços API
-│   │   └── styles/            # Estilos CSS
-│   ├── public/                # Arquivos públicos
-│   └── package.json           # Dependências Node.js
-└── README.md                  # Este arquivo
+│   │   ├── App.js                # Componente principal
+│   │   ├── components/
+│   │   │   ├── FileExplorer.js   # Explorador de arquivos
+│   │   │   ├── DiffViewer.js     # Visualizador de diff
+│   │   │   ├── ExecutionControls.js # Controles
+│   │   │   └── ChatMessage.js    # Chat
+│   │   ├── services/
+│   │   │   └── api.js            # Cliente HTTP
+│   │   └── styles/               # Estilos CSS
+│   └── package.json
+│
+├── setup.sh                      # Setup automático
+├── start.sh                      # Iniciar aplicação
+└── README.md                     # Este arquivo
 ```
 
-## 📋 Pré-requisitos
+---
 
-### Backend
-- **Python 3.8+**
-- **OpenAI API Key** (GPT-4 recomendado)
+## 🎨 Recursos Visuais
 
-### Frontend
-- **Node.js 16+** e **npm**
+### Explorador de Arquivos
 
-## ⚠️ Problemas com "Erro ao conectar com a API"?
+```
+📁 EXPLORER
 
-**Veja a solução rápida:** [SOLUCAO_RAPIDA.md](SOLUCAO_RAPIDA.md)
-
-**Ou execute:**
-```bash
-./check.sh  # Verifica e instala tudo automaticamente
+📁 src
+ ├─ 📁 main
+ │  ├─ 📁 java
+ │  │  ├─ 📄 Main.java     ✓   (Processado)
+ │  │  ├─ 📄 Service.java  ⏳  (Processando)
+ │  │  └─ 📄 Utils.java        (Pendente)
 ```
 
-## 🛠️ Instalação
+### Visualizador de Diff
 
-### 1. Backend
+Destaque automático de alterações:
+- **🔴 Vermelho**: Código removido
+- **🟢 Verde**: Código adicionado
+- **⚪ Branco**: Código sem alteração
 
-1. **Entre na pasta backend**:
-```bash
-cd backend
+### Controles
+
+```
+[⏸ Pausar]  [⏹ Cancelar]
+████████████████░░░░ 80%
 ```
 
-2. **Crie um ambiente virtual**:
-```bash
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# ou
-venv\Scripts\activate     # Windows
-```
-
-3. **Instale as dependências**:
-```bash
-pip install -r requirements.txt
-```
-
-4. **Configure a API Key**:
-Crie um arquivo `.env` na pasta `backend/`:
-```env
-OPENAI_API_KEY=sua_chave_api_aqui
-OPENAI_MODEL=gpt-4-1106-preview
-OPENAI_TEMPERATURE=0.1
-OPENAI_MAX_TOKENS=4000
-```
-
-**Ou use o arquivo de exemplo:**
-```bash
-cp env.example .env
-# Edite o arquivo .env com sua API key
-```
-
-5. **Execute o servidor**:
-```bash
-python app.py
-```
-
-O servidor estará rodando em `http://localhost:5000`
-
-### 2. Frontend
-
-1. **Entre na pasta frontend**:
-```bash
-cd frontend
-```
-
-2. **Instale as dependências**:
-```bash
-npm install
-```
-
-3. **Configure a URL da API** (opcional):
-Crie um arquivo `.env` na pasta `frontend/`:
-```env
-REACT_APP_API_URL=http://localhost:5000/api
-```
-
-4. **Execute o frontend**:
-```bash
-npm start
-```
-
-O frontend estará rodando em `http://localhost:3000`
-
-## 🎯 Como Usar
-
-### Interface Web (Recomendado)
-
-1. **Inicie o backend**:
-```bash
-cd backend
-source venv/bin/activate  # Linux/Mac
-python app.py
-```
-
-2. **Inicie o frontend** (em outro terminal):
-```bash
-cd frontend
-npm start
-```
-
-3. **Acesse o navegador**:
-Abra `http://localhost:3000` no seu navegador
-
-4. **Use a interface**:
-   - Informe o caminho do projeto Java
-   - Selecione a versão de origem e destino
-   - (Opcional) Configure o caminho de saída e API Key
-   - Clique em "Iniciar Refatoração"
-   - Acompanhe o progresso em tempo real
-
-### Modo CLI (Terminal)
-
-Ainda é possível usar via terminal:
-
-```bash
-cd backend
-source venv/bin/activate
-python main.py <caminho_projeto> <versao_origem> <versao_destino> [caminho_saida] [opcoes]
-```
-
-**Exemplos:**
-```bash
-# Refatora de Java 6 para Java 8, criando cópia em output/
-python main.py meu-projeto 6 8 output
-
-# Refatora de Java 8 para Java 11
-python main.py projeto-legado 8 11 output-refatorado
-
-# Modo in-place (modifica arquivos originais)
-python main.py meu-projeto 6 8 --mode in-place
-```
-
-## 🔧 API Endpoints
-
-### `GET /api/health`
-Verifica se a API está funcionando.
-
-### `POST /api/project/analyze`
-Analisa um projeto e retorna os arquivos Java encontrados.
-
-**Body:**
-```json
-{
-  "project_path": "/caminho/do/projeto"
-}
-```
-
-### `POST /api/refactor/validate`
-Valida os parâmetros de refatoração.
-
-**Body:**
-```json
-{
-  "from_version": 6,
-  "to_version": 11
-}
-```
-
-### `POST /api/refactor/start`
-Inicia uma refatoração.
-
-**Body:**
-```json
-{
-  "project_path": "/caminho/do/projeto",
-  "from_version": 6,
-  "to_version": 11,
-  "output_path": "/caminho/de/saida",
-  "api_key": "sk-...",
-  "mode": "copy"
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "refactor_id": "uuid-here",
-  "message": "Refatoração iniciada"
-}
-```
-
-### `GET /api/refactor/status/<refactor_id>`
-Obtém o status de uma refatoração em andamento.
-
-### `GET /api/versions`
-Retorna as versões Java suportadas.
-
-## 📊 Features por Versão
-
-| Versão | Features Principais |
-|--------|-------------------|
-| **Java 7** | try-with-resources, diamond operator, strings in switch, binary literals |
-| **Java 8** | lambdas, streams, Optional, method references, default methods |
-| **Java 9** | modules, private interface methods, try-with-resources enhancement |
-| **Java 10** | var keyword, garbage collector interface |
-| **Java 11** | HTTP client, local variable syntax lambda, string methods |
-| **Java 17** | sealed classes, pattern matching, records, text blocks |
-| **Java 21** | virtual threads, string templates, sequenced collections |
-
-## 🔄 Processo de Refatoração
-
-### 1. Análise do Projeto
-- Escaneia recursivamente todos os arquivos `.java`
-- Identifica a estrutura do projeto
-- Prepara os arquivos para processamento
-
-### 2. Processamento por IA
-- Para cada arquivo Java:
-  - Envia o código para OpenAI GPT-4
-  - Solicita refatoração específica para a versão alvo
-  - Aplica as features modernas disponíveis
-
-### 3. Aplicação das Mudanças
-- **Copy Mode**: Salva arquivos refatorados em nova pasta
-- **In-Place Mode**: Modifica arquivos originais com backup
-
-### 4. Tratamento de Erros
-- Logs detalhados de cada operação
-- Backup automático em caso de falha
-- Recuperação de arquivos originais se necessário
-
-## 📈 Casos de Uso
-
-- ✅ **Migração de projetos legados** para versões modernas
-- ✅ **Atualização incremental** de código Java
-- ✅ **Aplicação de features modernas** (lambdas, streams, etc.)
-- ✅ **Padronização de código** em projetos grandes
+---
 
 ## 🐛 Troubleshooting
 
-### Backend não conecta
-- Verifique se o servidor está rodando em `http://localhost:5000`
-- Verifique se a porta não está em uso
-- Verifique os logs no console
+### Porta já em uso
 
-### Frontend não encontra API
-- Verifique a variável `REACT_APP_API_URL` no `.env`
-- Certifique-se de que o backend está rodando
-- Verifique o CORS no backend (já configurado)
+```bash
+# Verificar processos
+lsof -i :5001  # Backend
+lsof -i :3000  # Frontend
+
+# Matar processo
+kill -9 <PID>
+```
 
 ### Erro de API Key
-- Verifique se o arquivo `.env` está na pasta `backend/`
-- Verifique se a chave está correta
-- Verifique os limites de uso da OpenAI
 
-## 📝 Licença
+```
+❌ Erro: API key da OpenAI é necessária
+```
 
-Este projeto é de código aberto e está disponível sob a licença MIT.
+**Solução**: Configure `OPENAI_API_KEY` no arquivo `backend/.env`
+
+### Erro de conexão
+
+```
+❌ Erro ao conectar com a API
+```
+
+**Solução**: Verifique se o backend está rodando em http://localhost:5001
+
+### Dependências não encontradas
+
+**Backend:**
+```bash
+cd backend
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Frontend:**
+```bash
+cd frontend
+npm install
+```
+
+---
+
+## 💡 Exemplos de Uso
+
+### Exemplo 1: Java 8 → Java 11
+
+**Antes:**
+```java
+List<String> items = new ArrayList<>();
+items.add("a");
+items.add("b");
+```
+
+**Depois:**
+```java
+var items = List.of("a", "b");
+```
+
+### Exemplo 2: Java 8 → Java 17
+
+**Antes:**
+```java
+String text = "linha1\n" +
+              "linha2\n" +
+              "linha3";
+```
+
+**Depois:**
+```java
+String text = """
+    linha1
+    linha2
+    linha3
+    """;
+```
+
+### Exemplo 3: Java 11 → Java 21
+
+**Antes:**
+```java
+new Thread(() -> {
+    // tarefa demorada
+}).start();
+```
+
+**Depois:**
+```java
+Thread.startVirtualThread(() -> {
+    // tarefa demorada
+});
+```
+
+---
+
+## 🔒 Segurança
+
+- ✅ API Key armazenada em arquivo `.env` (não commitado)
+- ✅ Validação de paths de arquivo
+- ✅ Rate limiting configurável
+- ✅ CORS configurado apropriadamente
+- ✅ Logs sanitizados
+
+---
+
+## 📊 Performance
+
+- **Polling**: 1 segundo (ajustável)
+- **Rate Limit**: 1000ms entre requisições (ajustável)
+- **Threads**: Processamento assíncrono no backend
+- **Cache**: Conteúdo de arquivos em memória durante execução
+
+---
 
 ## 🤝 Contribuindo
 
-Contribuições são bem-vindas! Por favor, abra uma issue ou pull request.
+1. Fork o projeto
+2. Crie uma branch (`git checkout -b feature/MinhaFeature`)
+3. Commit suas mudanças (`git commit -m 'Adiciona MinhaFeature'`)
+4. Push para a branch (`git push origin feature/MinhaFeature`)
+5. Abra um Pull Request
+
+---
+
+## 📝 Licença
+
+Este projeto é parte do trabalho acadêmico FIAP.
+
+---
+
+## 🆘 Suporte
+
+### Documentação Adicional
+
+- **Funcionalidades Completas**: Veja `FEATURES.md`
+- **Guia Visual**: Veja `INTERFACE_GUIDE.md`
+- **Histórico de Mudanças**: Veja `CHANGELOG.md`
+
+### Problemas Conhecidos
+
+1. **Arquivos muito grandes**: Podem exceder o limite de tokens da OpenAI
+2. **Projetos muito grandes**: Podem demorar (use pause/resume)
+3. **Sintaxe complexa**: Pode precisar de revisão manual
+
+### FAQ
+
+**P: Quanto custa usar?**  
+R: Depende do uso da API OpenAI. Cada arquivo consome tokens (~500-2000 tokens).
+
+**P: Posso usar offline?**  
+R: Não, requer conexão com a API da OpenAI.
+
+**P: É seguro?**  
+R: O código não é enviado para servidores externos além da OpenAI.
+
+**P: Funciona com outros projetos?**  
+R: Atualmente suporta apenas Java. Outras linguagens em desenvolvimento.
+
+---
+
+## 🎉 Créditos
+
+Desenvolvido por **FIAP - Turma 2025**
+
+### Tecnologias Utilizadas
+
+- **Backend**: Python, Flask, OpenAI API
+- **Frontend**: React, Phosphor Icons
+- **Design**: GitHub Dark Theme
+- **IA**: GPT-4 (OpenAI)
+
+---
+
+<p align="center">
+  <strong>⭐ Se este projeto foi útil, considere dar uma estrela!</strong>
+</p>
+
+<p align="center">
+  Feito com ❤️ para a comunidade Java
+</p>

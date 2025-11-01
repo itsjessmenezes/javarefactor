@@ -12,7 +12,6 @@ import '../styles/FileExplorer.css';
 const FileExplorer = ({ files, onFileSelect, currentFile, refactoredFiles }) => {
   const [expandedFolders, setExpandedFolders] = useState(new Set());
 
-  // Organiza arquivos em estrutura de árvore
   const buildFileTree = (files) => {
     const tree = {};
     
@@ -22,7 +21,6 @@ const FileExplorer = ({ files, onFileSelect, currentFile, refactoredFiles }) => 
       
       parts.forEach((part, index) => {
         if (index === parts.length - 1) {
-          // É um arquivo
           if (!current._files) current._files = [];
           current._files.push({
             name: part,
@@ -30,7 +28,6 @@ const FileExplorer = ({ files, onFileSelect, currentFile, refactoredFiles }) => 
             status: file.status
           });
         } else {
-          // É uma pasta
           if (!current[part]) {
             current[part] = {};
           }
